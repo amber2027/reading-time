@@ -1,0 +1,630 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reading Time 📚</title>
+<style>
+:root {
+  --pink:#f8dce8; --lavender:#e9e1fa; --blue:#dceefa;
+  --cream:#fffaf0; --ink:#51465d; --purple:#8d75b5;
+  --white:#fff; --green:#dcefe2;
+}
+* {box-sizing:border-box}
+body {
+  margin:0; font-family:Arial,sans-serif; color:var(--ink);
+  background:linear-gradient(135deg,#fff8f4,#f7efff,#edf7ff);
+  min-height:100vh;
+}
+header {
+  text-align:center; padding:28px 15px 20px;
+  background:rgba(255,255,255,.65);
+}
+header h1 {margin:0;font-size:2.3rem;color:#8067a7}
+header p {margin:8px 0 0}
+nav {
+  display:flex;gap:8px;justify-content:center;flex-wrap:wrap;
+  padding:14px;background:#ffffffb8;position:sticky;top:0;z-index:5;
+}
+nav button {
+  border:0;background:var(--lavender);color:var(--ink);
+  border-radius:20px;padding:10px 15px;cursor:pointer;font-weight:bold;
+}
+nav button.active,nav button:hover {background:var(--pink)}
+main {max-width:1050px;margin:22px auto;padding:0 16px 40px}
+.page {display:none}
+.page.active {display:block}
+h2 {color:#8067a7;margin-top:0}
+h3 {margin-top:0}
+.card {
+  background:#ffffffdc;border-radius:20px;padding:20px;
+  margin-bottom:16px;box-shadow:0 4px 15px #78649312;
+}
+.grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.stat {text-align:center;background:var(--cream);border-radius:16px;padding:18px}
+.stat strong {display:block;font-size:1.8rem;color:#8067a7;margin-bottom:5px}
+input,select,textarea {
+  width:100%;padding:11px;border:1px solid #d9cce9;
+  border-radius:10px;background:white;color:var(--ink);font:inherit;
+  margin:5px 0 12px;
+}
+label {font-weight:bold;display:block}
+button.action {
+  border:0;border-radius:12px;padding:11px 16px;
+  background:var(--purple);color:white;cursor:pointer;font-weight:bold;
+  margin:4px 3px 4px 0;
+}
+button.secondary {background:#e9e1fa;color:var(--ink)}
+button.danger {background:#f4d6dc;color:#75444f}
+button:disabled {opacity:.5;cursor:not-allowed}
+.book {
+  display:flex;gap:14px;align-items:center;
+  background:#fff9fc;border-radius:14px;padding:14px;margin:10px 0;
+  border-left:6px solid #e8c9df;
+}
+.cover {
+  width:55px;height:75px;border-radius:6px;
+  background:var(--lavender);display:grid;place-items:center;
+  font-size:25px;flex-shrink:0;
+}
+.book-info {flex:1;min-width:0}
+.book-info p {margin:5px 0;font-size:.9rem}
+.progress {height:12px;background:#eee7f5;border-radius:20px;overflow:hidden;margin:9px 0}
+.progress span {display:block;height:100%;background:#b9a4dc;width:0;transition:width .3s}
+.muted {color:#887f91;font-size:.9rem}
+.timer {font-size:2.5rem;font-weight:bold;text-align:center;color:#8067a7;padding:15px}
+.challenge-day {
+  display:inline-flex;align-items:center;justify-content:center;
+  width:42px;height:42px;margin:4px;border-radius:12px;
+  background:#f1eafa;font-weight:bold;
+}
+.challenge-day.done {background:#dcefe2;color:#426b50}
+.history-item {border-bottom:1px solid #eee5f2;padding:10px 0}
+footer {text-align:center;padding:20px;color:#887f91}
+.small {font-size:.85rem}
+@media(max-width:550px) {
+  header h1 {font-size:1.8rem}
+  nav {position:static}
+  nav button {font-size:.85rem;padding:9px 11px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>📚 Reading Time</h1>
+  <p>A little space for all your reading adventures ✨</p>
+</header>
+
+<nav>
+  <button class="active" data-page="home">🏡 Home</button>
+  <button data-page="books">📖 Bookshelf</button>
+  <button data-page="timer">⏱️ Reading Time</button>
+  <button data-page="stats">📊 Statistics</button>
+  <button data-page="challenges">🎯 Challenges</button>
+  <button data-page="history">🗓️ History</button>
+  <button data-page="settings">⚙️ Settings</button>
+</nav>
+
+<main>
+<section id="home" class="page active">
+  <div class="card">
+    <h2>Welcome to Reading Time! 🌷</h2>
+    <p>Your own little corner to keep track of the books you're reading, celebrate your progress and discover new reading goals.</p>
+    <p id="todayGreeting" class="muted"></p>
+  </div>
+  <div class="grid">
+    <div class="stat"><strong id="totalBooks">0</strong>Books finished</div>
+    <div class="stat"><strong id="totalPages">0</strong>Pages read</div>
+    <div class="stat"><strong id="totalMinutes">0</strong>Minutes reading</div>
+    <div class="stat"><strong id="currentBooks">0</strong>Currently reading</div>
+  </div>
+  <div class="card">
+    <h3>📖 Your current reading</h3>
+    <div id="homeBooks"></div>
+  </div>
+  <div class="card">
+    <h3>🎯 Your reading goals</h3>
+    <div id="homeGoals"></div>
+  </div>
+  <div class="card">
+    <h3>🌟 Recent reading sessions</h3>
+    <div id="recentSessions"></div>
+  </div>
+  <div class="card">
+    <h3>🎄 December Chapter Challenge</h3>
+    <p>Read one chapter a day from 8–31 December!</p>
+    <div id="homeChallenge"></div>
+    <button class="action" onclick="showPage('challenges')">View challenge</button>
+  </div>
+</section>
+
+<section id="books" class="page">
+  <div class="card">
+    <h2>📚 My Bookshelf</h2>
+    <p>Add the books you're reading, want to read or have finished.</p>
+    <button class="action" onclick="toggleForm()">➕ Add a book</button>
+    <div id="bookForm" hidden>
+      <h3>Add a new book</h3>
+      <label>Book title</label><input id="bookTitle" placeholder="Enter the book title">
+      <label>Author</label><input id="bookAuthor" placeholder="Enter the author">
+      <label>Total pages</label><input id="bookPages" type="number" min="1" placeholder="e.g. 320">
+      <label>Cover image URL (optional)</label><input id="bookCover" placeholder="Optional image link">
+      <label>Current page</label><input id="bookCurrent" type="number" min="0" value="0">
+      <label>Status</label>
+      <select id="bookStatus">
+        <option>Want to read</option>
+        <option>Currently reading</option>
+        <option>Finished</option>
+        <option>On hold</option>
+        <option>DNF</option>
+      </select>
+      <button class="action" onclick="saveBook()">Save book</button>
+      <button class="action secondary" onclick="toggleForm()">Cancel</button>
+    </div>
+  </div>
+  <div class="card">
+    <label>Search your bookshelf</label>
+    <input id="bookSearch" placeholder="Search by title or author..." oninput="renderBooks()">
+    <label>Filter by status</label>
+    <select id="bookFilter" onchange="renderBooks()">
+      <option value="All">All books</option>
+      <option>Want to read</option>
+      <option>Currently reading</option>
+      <option>Finished</option>
+      <option>On hold</option>
+      <option>DNF</option>
+    </select>
+    <div id="bookList"></div>
+  </div>
+</section>
+
+<section id="timer" class="page">
+  <div class="card">
+    <h2>⏱️ Reading Time</h2>
+    <p>Choose your book and start a reading session.</p>
+    <label>Which book are you reading?</label>
+    <select id="timerBook"></select>
+    <div class="timer" id="timerDisplay">00:00:00</div>
+    <div style="text-align:center">
+      <button class="action" id="startTimer" onclick="startTimer()">▶ Start</button>
+      <button class="action secondary" id="pauseTimer" onclick="pauseTimer()" disabled>Ⅱ Pause</button>
+      <button class="action secondary" id="finishTimer" onclick="finishTimer()" disabled>✓ Finish session</button>
+    </div>
+    <p id="timerStatus" class="muted" style="text-align:center">Ready when you are!</p>
+  </div>
+  <div class="card">
+    <h3>📄 Record your pages</h3>
+    <p>You can record pages here even if you didn't use the timer.</p>
+    <label>Book</label><select id="pageBook"></select>
+    <label>Starting page</label><input id="startPage" type="number" min="0" placeholder="e.g. 25">
+    <label>Ending page</label><input id="endPage" type="number" min="0" placeholder="e.g. 48">
+    <button class="action" onclick="recordPages()">Save pages read</button>
+  </div>
+  <div class="card">
+    <h3>✍️ Add a manual reading session</h3>
+    <label>Book</label><select id="manualBook"></select>
+    <label>Pages read</label><input id="manualPages" type="number" min="0" value="0">
+    <label>Minutes read</label><input id="manualMinutes" type="number" min="0" value="0">
+    <button class="action" onclick="manualSession()">Save session</button>
+  </div>
+</section>
+
+<section id="stats" class="page">
+  <div class="card">
+    <h2>📊 Reading Statistics</h2>
+    <div class="grid">
+      <div class="stat"><strong id="statFinished">0</strong>Books finished</div>
+      <div class="stat"><strong id="statPages">0</strong>Pages read</div>
+      <div class="stat"><strong id="statHours">0</strong>Hours reading</div>
+      <div class="stat"><strong id="statAverage">0</strong>Average minutes per session</div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>📅 Reading this week</h3>
+    <p id="weekStats"></p>
+    <h3>🌸 Reading this month</h3>
+    <p id="monthStats"></p>
+  </div>
+  <div class="card">
+    <h3>🏅 Your achievements</h3>
+    <div id="achievements"></div>
+  </div>
+</section>
+
+<section id="challenges" class="page">
+  <div class="card">
+    <h2>🎯 Games & Challenges</h2>
+    <p>Little reading adventures to keep things interesting. These are here to encourage you, not to make reading feel like homework!</p>
+  </div>
+  <div class="card">
+    <h3>🎄 December Chapter Challenge</h3>
+    <p>One chapter a day, from 8 December to 31 December 2026.</p>
+    <label>Choose your challenge book</label>
+    <select id="challengeBook"></select>
+    <div id="challengeProgress"></div>
+    <div id="challengeDays"></div>
+    <p class="muted">Missed a day? That's okay. You can carry on whenever you're ready.</p>
+    <button class="action" onclick="completeChapter()">✓ Mark today's chapter complete</button>
+    <button class="action secondary" onclick="resetChallenge()">Reset challenge</button>
+  </div>
+  <div class="card">
+    <h3>🌞 Create your own challenge</h3>
+    <label>Challenge name</label><input id="customName" placeholder="e.g. Summer reading adventure">
+    <label>Start date</label><input id="customStart" type="date">
+    <label>End date</label><input id="customEnd" type="date">
+    <label>Daily target</label><input id="customTarget" type="number" min="1" value="1">
+    <label>Target type</label>
+    <select id="customType"><option>Chapters</option><option>Pages</option></select>
+    <label>Reward (optional)</label><input id="customReward" placeholder="e.g. A new bookmark">
+    <button class="action" onclick="createChallenge()">Create challenge</button>
+    <div id="customChallenges"></div>
+  </div>
+</section>
+
+<section id="history" class="page">
+  <div class="card">
+    <h2>🗓️ Reading History</h2>
+    <p>All your saved reading sessions, in one place.</p>
+    <div id="historyList"></div>
+  </div>
+</section>
+
+<section id="settings" class="page">
+  <div class="card">
+    <h2>⚙️ Settings & Backup</h2>
+    <h3>🎯 Reading goals</h3>
+    <label>Pages per day</label><input id="goalPages" type="number" min="0">
+    <label>Minutes per day</label><input id="goalMinutes" type="number" min="0">
+    <label>Books per year</label><input id="goalBooks" type="number" min="0">
+    <button class="action" onclick="saveGoals()">Save goals</button>
+  </div>
+  <div class="card">
+    <h3>💾 Back up your reading data</h3>
+    <p>Download a backup of your books, sessions and challenges. Keep it somewhere safe so you can restore your progress if needed.</p>
+    <button class="action" onclick="exportData()">⬇ Download backup</button>
+    <h3>Restore a backup</h3>
+    <input type="file" id="importFile" accept=".json,application/json">
+    <button class="action secondary" onclick="importData()">Restore backup</button>
+    <p class="muted">Your data is saved in this browser on this device. It does not automatically sync to other devices.</p>
+  </div>
+  <div class="card">
+    <h3>🌷 A little reminder</h3>
+    <p>Reading is meant to be enjoyable. You don't need to hit every goal or finish every book. Every page counts.</p>
+    <button class="action danger" onclick="clearData()">Clear all Reading Time data</button>
+  </div>
+</section>
+</main>
+<footer>Made for your reading adventures 🌷</footer>
+
+<script>
+const KEY = "readingTimeData_v1";
+const defaults = {
+  books:[], sessions:[], goals:{pages:20,minutes:20,books:12},
+  challenge:{completed:[],bookId:""}, customChallenges:[]
+};
+let data = loadData();
+let timerInterval = null;
+let timerStart = null;
+let elapsed = 0;
+let running = false;
+let activeTimerBook = "";
+
+function loadData() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    if (saved) return {...defaults,...saved,goals:{...defaults.goals,...saved.goals}};
+  } catch(e) {}
+  return JSON.parse(JSON.stringify(defaults));
+}
+function saveData() {
+  localStorage.setItem(KEY,JSON.stringify(data));
+}
+function showPage(id) {
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
+  document.getElementById(id).classList.add("active");
+  renderAll();
+}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+function today() { return new Date().toISOString().slice(0,10); }
+function dateText(d) {
+  return new Date(d+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+}
+function bookById(id) { return data.books.find(b=>b.id===id); }
+function totalPages() { return data.sessions.reduce((s,x)=>s+(Number(x.pages)||0),0); }
+function totalMinutes() { return data.sessions.reduce((s,x)=>s+(Number(x.minutes)||0),0); }
+function finishedCount() { return data.books.filter(b=>b.status==="Finished").length; }
+function currentCount() { return data.books.filter(b=>b.status==="Currently reading").length; }
+function toggleForm() {
+  const f=document.getElementById("bookForm");
+  f.hidden=!f.hidden;
+}
+function saveBook() {
+  const title=document.getElementById("bookTitle").value.trim();
+  const author=document.getElementById("bookAuthor").value.trim();
+  const pages=Number(document.getElementById("bookPages").value);
+  const current=Number(document.getElementById("bookCurrent").value)||0;
+  if(!title || !pages || pages<1) {alert("Please enter a book title and a valid page count.");return;}
+  if(current>pages) {alert("Your current page can't be higher than the total pages.");return;}
+  const book={
+    id:crypto.randomUUID(),title,author,pages,current,
+    cover:document.getElementById("bookCover").value.trim(),
+    status:document.getElementById("bookStatus").value
+  };
+  data.books.push(book);saveData();
+  ["bookTitle","bookAuthor","bookPages","bookCover"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("bookCurrent").value=0;
+  document.getElementById("bookStatus").value="Want to read";
+  document.getElementById("bookForm").hidden=true;
+  renderAll();
+}
+function editBook(id) {
+  const b=bookById(id);if(!b)return;
+  const title=prompt("Book title:",b.title);if(title===null)return;
+  const author=prompt("Author:",b.author);if(author===null)return;
+  const pages=Number(prompt("Total pages:",b.pages));
+  if(!pages || pages<1)return alert("Please enter a valid page count.");
+  const current=Number(prompt("Current page:",b.current));
+  if(!Number.isFinite(current)||current<0||current>pages)return alert("Please enter a valid current page.");
+  const status=prompt("Status: Want to read, Currently reading, Finished, On hold or DNF",b.status);
+  if(status===null)return;
+  const allowed=["Want to read","Currently reading","Finished","On hold","DNF"];
+  if(!allowed.includes(status))return alert("Please use one of the listed statuses.");
+  Object.assign(b,{title:title.trim(),author,pages,current,status});
+  saveData();renderAll();
+}
+function deleteBook(id) {
+  if(!confirm("Remove this book from your bookshelf? Your reading history will stay."))return;
+  data.books=data.books.filter(b=>b.id!==id);saveData();renderAll();
+}
+function bookProgress(b) {return Math.min(100,Math.round((b.current/b.pages)*100));}
+function renderBooks() {
+  const list=document.getElementById("bookList");if(!list)return;
+  const search=(document.getElementById("bookSearch")?.value||"").toLowerCase();
+  const filter=document.getElementById("bookFilter")?.value||"All";
+  const books=data.books.filter(b=>(filter==="All"||b.status===filter)&&
+    (b.title.toLowerCase().includes(search)||(b.author||"").toLowerCase().includes(search)));
+  list.innerHTML=books.length?"":"<p class='muted'>Your bookshelf is waiting for its first book! 📚</p>";
+  books.forEach(b=>{
+    const cover=b.cover?`<img class="cover" src="${escapeHTML(b.cover)}" alt="Book cover" onerror="this.outerHTML='📖'">`:"<div class='cover'>📖</div>";
+    const el=document.createElement("div");el.className="book";
+    el.innerHTML=`${cover}<div class="book-info"><strong>${escapeHTML(b.title)}</strong>
+      <p>${escapeHTML(b.author||"Author not added")} · ${b.pages} pages</p>
+      <p>${escapeHTML(b.status)} · Page ${b.current} of ${b.pages}</p>
+      <div class="progress"><span style="width:${bookProgress(b)}%"></span></div>
+      <p class="small">${bookProgress(b)}% complete</p>
+      <button class="action secondary" onclick="editBook('${b.id}')">Edit</button>
+      <button class="action danger" onclick="deleteBook('${b.id}')">Remove</button></div>`;
+    list.appendChild(el);
+  });
+}
+function escapeHTML(s) {
+  return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function fillBookSelects() {
+  ["timerBook","pageBook","manualBook","challengeBook"].forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;
+    const old=el.value;
+    el.innerHTML='<option value="">Choose a book</option>';
+    data.books.forEach(b=>{
+      const o=document.createElement("option");o.value=b.id;o.textContent=b.title;el.appendChild(o);
+    });
+    if(data.books.some(b=>b.id===old))el.value=old;
+  });
+  if(data.challenge.bookId && bookById(data.challenge.bookId))
+    document.getElementById("challengeBook").value=data.challenge.bookId;
+}
+function startTimer() {
+  const id=document.getElementById("timerBook").value;
+  if(!id)return alert("Please choose a book first.");
+  if(running)return;
+  activeTimerBook=id;timerStart=Date.now();running=true;
+  document.getElementById("timerStatus").textContent="You're reading. Enjoy! 🌷";
+  document.getElementById("startTimer").disabled=true;
+  document.getElementById("pauseTimer").disabled=false;
+  document.getElementById("finishTimer").disabled=false;
+  timerInterval=setInterval(updateTimer,1000);
+}
+function updateTimer() {
+  const seconds=elapsed+Math.floor((Date.now()-timerStart)/1000);
+  document.getElementById("timerDisplay").textContent=formatTime(seconds);
+}
+function formatTime(seconds) {
+  const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),s=seconds%60;
+  return [h,m,s].map(n=>String(n).padStart(2,"0")).join(":");
+}
+function pauseTimer() {
+  if(!running)return;
+  elapsed+=Math.floor((Date.now()-timerStart)/1000);
+  clearInterval(timerInterval);running=false;
+  document.getElementById("startTimer").disabled=false;
+  document.getElementById("pauseTimer").disabled=true;
+  document.getElementById("timerStatus").textContent="Paused. Take your time.";
+}
+function finishTimer() {
+  if(running)elapsed+=Math.floor((Date.now()-timerStart)/1000);
+  clearInterval(timerInterval);running=false;
+  const minutes=Math.floor(elapsed/60);
+  const id=activeTimerBook;
+  if(minutes>0) {
+    const pages=Number(prompt("How many pages did you read? Enter 0 if none:",0));
+    if(!Number.isFinite(pages)||pages<0){alert("Please enter a valid number of pages.");return;}
+    addSession(id,pages,minutes);
+  } else {
+    alert("That was a short session! No time has been saved yet.");
+  }
+  elapsed=0;timerStart=null;activeTimerBook="";
+  document.getElementById("timerDisplay").textContent="00:00:00";
+  document.getElementById("startTimer").disabled=false;
+  document.getElementById("pauseTimer").disabled=true;
+  document.getElementById("finishTimer").disabled=true;
+  document.getElementById("timerStatus").textContent="Session finished. Well done! 🌷";
+}
+function addSession(id,pages,minutes) {
+  data.sessions.unshift({id:crypto.randomUUID(),bookId:id,pages:Number(pages)||0,minutes:Number(minutes)||0,date:today()});
+  const b=bookById(id);
+  if(b && pages>0) {
+    b.current=Math.min(b.pages,b.current+Number(pages));
+    if(b.current>=b.pages)b.status="Finished";
+  }
+  saveData();renderAll();
+}
+function recordPages() {
+  const id=document.getElementById("pageBook").value;
+  const start=Number(document.getElementById("startPage").value);
+  const end=Number(document.getElementById("endPage").value);
+  const b=bookById(id);
+  if(!b)return alert("Please choose a book.");
+  if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||end>b.pages)
+    return alert("Please enter a valid starting and ending page.");
+  const pages=end-start;
+  b.current=Math.max(b.current,end);
+  if(b.current>=b.pages)b.status="Finished";
+  addSession(id,pages,0);
+  document.getElementById("startPage").value="";
+  document.getElementById("endPage").value="";
+}
+function manualSession() {
+  const id=document.getElementById("manualBook").value;
+  const pages=Number(document.getElementById("manualPages").value);
+  const minutes=Number(document.getElementById("manualMinutes").value);
+  if(!bookById(id))return alert("Please choose a book.");
+  if(pages<0||minutes<0||(!pages&&!minutes))return alert("Enter some pages or minutes.");
+  addSession(id,pages,minutes);
+}
+function sessionsForDate(date) {return data.sessions.filter(s=>s.date===date);}
+function renderHome() {
+  document.getElementById("todayGreeting").textContent="Today is "+new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})+".";
+  document.getElementById("totalBooks").textContent=finishedCount();
+  document.getElementById("totalPages").textContent=totalPages();
+  document.getElementById("totalMinutes").textContent=totalMinutes();
+  document.getElementById("currentBooks").textContent=currentCount();
+  const current=data.books.filter(b=>b.status==="Currently reading");
+  document.getElementById("homeBooks").innerHTML=current.length?current.map(b=>
+    `<p><strong>${escapeHTML(b.title)}</strong> · ${bookProgress(b)}% complete</p>`).join(""):"<p class='muted'>No books currently in progress. Add one to get started!</p>";
+  const todaySessions=sessionsForDate(today());
+  const pages=todaySessions.reduce((s,x)=>s+x.pages,0);
+  const mins=todaySessions.reduce((s,x)=>s+x.minutes,0);
+  document.getElementById("homeGoals").innerHTML=
+    `<p>Pages today: ${pages} / ${data.goals.pages}</p><div class="progress"><span style="width:${data.goals.pages?Math.min(100,pages/data.goals.pages*100):0}%"></span></div>
+    <p>Minutes today: ${mins} / ${data.goals.minutes}</p><div class="progress"><span style="width:${data.goals.minutes?Math.min(100,mins/data.goals.minutes*100):0}%"></span></div>
+    <p>Books finished this year: ${data.books.filter(b=>b.status==="Finished").length} / ${data.goals.books}</p>`;
+  document.getElementById("recentSessions").innerHTML=data.sessions.slice(0,4).map(s=>
+    `<div class="history-item">${dateText(s.date)} · ${escapeHTML(bookById(s.bookId)?.title||"Removed book")} · ${s.pages} pages · ${s.minutes} mins</div>`).join("")||"<p class='muted'>Your reading sessions will appear here.</p>";
+  const done=data.challenge.completed.length;
+  document.getElementById("homeChallenge").innerHTML=`<strong>${done} / 24 days completed</strong><div class="progress"><span style="width:${done/24*100}%"></span></div>`;
+}
+function renderStats() {
+  document.getElementById("statFinished").textContent=finishedCount();
+  document.getElementById("statPages").textContent=totalPages();
+  document.getElementById("statHours").textContent=(totalMinutes()/60).toFixed(1);
+  document.getElementById("statAverage").textContent=data.sessions.length?Math.round(totalMinutes()/data.sessions.length):0;
+  const now=new Date(),startWeek=new Date(now);startWeek.setDate(now.getDate()-((now.getDay()+6)%7));
+  const week=data.sessions.filter(s=>new Date(s.date+"T12:00:00")>=startWeek);
+  const month=data.sessions.filter(s=>s.date.slice(0,7)===today().slice(0,7));
+  document.getElementById("weekStats").textContent=week.reduce((s,x)=>s+x.pages,0)+" pages and "+week.reduce((s,x)=>s+x.minutes,0)+" minutes this week.";
+  document.getElementById("monthStats").textContent=month.reduce((s,x)=>s+x.pages,0)+" pages and "+month.reduce((s,x)=>s+x.minutes,0)+" minutes this month.";
+  const badges=[
+    ["First steps","Complete your first reading session",data.sessions.length>=1],
+    ["Page turner","Read 100 pages",totalPages()>=100],
+    ["Book explorer","Finish your first book",finishedCount()>=1],
+    ["500 club","Read 500 pages",totalPages()>=500],
+    ["Reading regular","Complete 10 sessions",data.sessions.length>=10],
+    ["Ten hours","Read for 10 hours",totalMinutes()>=600],
+    ["December reader","Complete 7 challenge days",data.challenge.completed.length>=7]
+  ];
+  document.getElementById("achievements").innerHTML=badges.map(x=>
+    `<p>${x[2]?"🏅":"🔒"} <strong>${x[0]}</strong> — ${x[1]}</p>`).join("");
+}
+function renderChallenge() {
+  const days=Array.from({length:24},(_,i)=>i+8);
+  const done=data.challenge.completed;
+  document.getElementById("challengeProgress").innerHTML=`<strong>${done.length} of 24 chapters completed</strong><div class="progress"><span style="width:${done.length/24*100}%"></span></div>`;
+  document.getElementById("challengeDays").innerHTML=days.map(d=>
+    `<span class="challenge-day ${done.includes(d)?"done":""}" title="December ${d}">${done.includes(d)?"✓":d}</span>`).join("");
+  document.getElementById("homeChallenge").innerHTML=`<strong>${done.length} / 24 days completed</strong><div class="progress"><span style="width:${done.length/24*100}%"></span></div>`;
+  document.getElementById("customChallenges").innerHTML=data.customChallenges.map(c=>
+    `<div class="history-item"><strong>${escapeHTML(c.name)}</strong><p>${dateText(c.start)} – ${dateText(c.end)}</p><p>${c.target} ${escapeHTML(c.type.toLowerCase())} per day · Reward: ${escapeHTML(c.reward||"Your own choice")}</p></div>`).join("");
+}
+function completeChapter() {
+  const now=new Date();
+  if(now.getFullYear()!==2026||now.getMonth()!==11||now.getDate()<8||now.getDate()>31)
+    return alert("The December Chapter Challenge runs from 8 to 31 December 2026.");
+  const day=now.getDate();
+  if(data.challenge.completed.includes(day))return alert("You've already ticked off today's chapter. Well done!");
+  const id=document.getElementById("challengeBook").value;
+  if(!id)return alert("Choose your challenge book first.");
+  data.challenge.bookId=id;data.challenge.completed.push(day);
+  data.challenge.completed.sort((a,b)=>a-b);
+  saveData();renderAll();
+  alert("Chapter complete! Another day ticked off. 🎉");
+}
+function resetChallenge() {
+  if(!confirm("Reset your December Chapter Challenge progress?"))return;
+  data.challenge.completed=[];saveData();renderAll();
+}
+function createChallenge() {
+  const name=document.getElementById("customName").value.trim();
+  const start=document.getElementById("customStart").value;
+  const end=document.getElementById("customEnd").value;
+  const target=Number(document.getElementById("customTarget").value);
+  const type=document.getElementById("customType").value;
+  const reward=document.getElementById("customReward").value.trim();
+  if(!name||!start||!end||end<start||target<1)return alert("Please check your challenge name, dates and daily target.");
+  data.customChallenges.push({id:crypto.randomUUID(),name,start,end,target,type,reward});
+  saveData();renderAll();
+  ["customName","customStart","customEnd","customReward"].forEach(id=>document.getElementById(id).value="");
+  alert("Your challenge has been created! 🌟");
+}
+function renderHistory() {
+  document.getElementById("historyList").innerHTML=data.sessions.length?data.sessions.map(s=>
+    `<div class="history-item"><strong>${dateText(s.date)}</strong><p>${escapeHTML(bookById(s.bookId)?.title||"Removed book")}</p><p>${s.pages} pages · ${s.minutes} minutes</p></div>`).join(""):"<p class='muted'>No reading sessions yet.</p>";
+}
+function saveGoals() {
+  data.goals={
+    pages:Number(document.getElementById("goalPages").value)||0,
+    minutes:Number(document.getElementById("goalMinutes").value)||0,
+    books:Number(document.getElementById("goalBooks").value)||0
+  };
+  saveData();renderAll();alert("Your goals have been saved! 🌷");
+}
+function renderSettings() {
+  document.getElementById("goalPages").value=data.goals.pages;
+  document.getElementById("goalMinutes").value=data.goals.minutes;
+  document.getElementById("goalBooks").value=data.goals.books;
+}
+function exportData() {
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download="reading-time-backup.json";a.click();
+  URL.revokeObjectURL(url);
+}
+function importData() {
+  const file=document.getElementById("importFile").files[0];
+  if(!file)return alert("Please choose a backup file first.");
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try {
+      const imported=JSON.parse(reader.result);
+      if(!Array.isArray(imported.books)||!Array.isArray(imported.sessions)||!imported.goals)
+        throw new Error("Invalid backup");
+      if(!confirm("Restoring this backup will replace your current Reading Time data. Continue?"))return;
+      data={...defaults,...imported,goals:{...defaults.goals,...imported.goals}};
+      saveData();renderAll();alert("Your backup has been restored!");
+    } catch(e) {alert("That file doesn't look like a valid Reading Time backup.");}
+  };
+  reader.readAsText(file);
+}
+function clearData() {
+  if(!confirm("Are you sure? This will permanently clear all Reading Time data in this browser. Download a backup first if you want to keep it."))return;
+  data=JSON.parse(JSON.stringify(defaults));saveData();renderAll();
+}
+function renderAll() {
+  renderBooks();fillBookSelects();renderHome();renderStats();
+  renderChallenge();renderHistory();renderSettings();
+}
+renderAll();
+</script>
+</body>
+</html>
