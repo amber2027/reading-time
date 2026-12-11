@@ -454,66 +454,72 @@ function renderDecember(){
  document.getElementById("challengeDays").innerHTML=Array.from({length:24},(_,i)=>i+8).map(d=>`<span class="challenge-day ${done.includes(d)?"done":""}">${done.includes(d)?"✓":d}</span>`).join("");
 }
 
-function createChallenge(){
- const name=document.getElementById("customName").value.trim();
- const bookId=document.getElementById("customBook").value;
- const start=document.getElementById("customStart").value;
- const end=document.getElementById("customEnd").value;
- const target=Number(document.getElementById("customTarget").value);
- const type=document.getElementById("customType").value;
- const reward=document.getElementById("customReward").value.trim();
- if(!name)return alert("Give your challenge a name.");
- if(!bookById(bookId))return alert("Please choose the book for your challenge.");
- if(!start||!end||end<start)return alert("Please check your challenge dates.");
- if(!Number.isInteger(target)||target<1)return alert("Please enter a daily target of at least 1.");
- data.customChallenges.push({
-  id:crypto.randomUUID(),name,bookId,start,end,target,type,reward,
-  completedDays:[]
- });
- saveData();renderAll();
- ["customName","customStart","customEnd","customReward"].forEach(id=>document.getElementById(id).value="");
- document.getElementById("customTarget").value=1;
- alert("Your challenge is ready! You can now start tracking it below. 🌟");
+
+function createChallenge() {
+  try {
+    const name = document.getElementById("customName").value.trim();
+    const bookId = document.getElementById("customBook").value;
+    const start = document.getElementById("customStart").value;
+    const end = document.getElementById("customEnd").value;
+    const target = Number(document.getElementById("customTarget").value);
+    const type = document.getElementById("customType").value;
+    const reward = document.getElementById("customReward").value.trim();
+
+    if (!name) {
+      alert("Please give your challenge a name.");
+      return;
+    }
+
+    if (!bookById(bookId)) {
+      alert("Please choose a book from your bookshelf.");
+      return;
+    }
+
+    if (!start || !end || end < start) {
+      alert("Please enter valid start and end dates.");
+      return;
+    }
+
+    if (!Number.isInteger(target) || target < 1) {
+      alert("Please enter a daily target of at least 1.");
+      return;
+    }
+
+    const challengeId = window.crypto?.randomUUID
+      ? window.crypto.randomUUID()
+      : "challenge-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+
+    const newChallenge = {
+      id: challengeId,
+      name: name,
+      bookId: bookId,
+      start: start,
+      end: end,
+      target: target,
+      type: type,
+      reward: reward,
+      completedDays: []
+    };
+
+    data.customChallenges.push(newChallenge);
+
+    saveData();
+    renderAll();
+
+    document.getElementById("customName").value = "";
+    document.getElementById("customStart").value = "";
+    document.getElementById("customEnd").value = "";
+    document.getElementById("customReward").value = "";
+    document.getElementById("customTarget").value = 1;
+
+    alert("Your challenge has been created! 🌟");
+
+  } catch (error) {
+    console.error("Challenge creation error:", error);
+    alert("Something went wrong saving your challenge. Please check the browser console.");
+  }
 }
-function markCustomDay(id){
- const c=data.customChallenges.find(x=>x.id===id);if(!c)return;
- const now=today();
- if(now<c.start||now>c.end)return alert("Today is outside this challenge's dates.");
- if(c.completedDays.includes(now))return alert("You've already completed today's target!");
- const amount=Number(prompt("How many "+c.type.toLowerCase()+" did you complete today?",c.target));
- if(!Number.isInteger(amount)||amount<0)return alert("Please enter a valid number.");
- if(amount<c.target)return alert("You need "+c.target+" "+c.type.toLowerCase()+" to complete today's target. You can try again later!");
- c.completedDays.push(now);saveData();renderAll();
- alert("Daily target complete! Brilliant work! 🎉");
-}
-function deleteCustomChallenge(id){
- if(!confirm("Delete this challenge and its progress?"))return;
- data.customChallenges=data.customChallenges.filter(c=>c.id!==id);saveData();renderAll();
-}
-function renderCustomChallenges(){
- const area=document.getElementById("customChallenges");
- if(!data.customChallenges.length){area.innerHTML="<p class='muted'>You haven't created a challenge yet. Your new challenges will appear here!</p>";return}
- area.innerHTML=data.customChallenges.map(c=>{
-  const days=Math.max(1,Math.round((new Date(c.end+"T12:00:00")-new Date(c.start+"T12:00:00"))/86400000)+1);
-  const completed=c.completedDays.length;
-  const b=bookById(c.bookId);
-  const pct=Math.min(100,Math.round(completed/days*100));
-  const finished=completed>=days;
-  return `<div class="card challenge-card">
-  <h3>📚 ${escapeHTML(c.name)}</h3>
-  <p><strong>Book:</strong> ${escapeHTML(b?.title||"Book removed")}</p>
-  <p><strong>Target:</strong> ${c.target} ${escapeHTML(c.type.toLowerCase())} per day</p>
-  <p><strong>Dates:</strong> ${dateText(c.start)} – ${dateText(c.end)}</p>
-  <p><strong>Progress:</strong> ${completed} of ${days} days completed</p>
-  <div class="progress"><span style="width:${pct}%"></span></div>
-  <p>${finished?"🏆 Challenge completed!":pct+"% complete"}</p>
-  <p><strong>Reward:</strong> ${escapeHTML(c.reward||"Choose your own reward")}</p>
-  <p class="muted">Completed days: ${c.completedDays.map(dateText).join(", ")||"None yet"}</p>
-  ${!finished?`<button class="action" onclick="markCustomDay('${c.id}')">✓ Mark today's target complete</button>`:"<strong>🎉 Well done!</strong>"}
-  <button class="action danger" onclick="deleteCustomChallenge('${c.id}')">Delete challenge</button>
-  </div>`;
- }).join("");
-}
+
 function renderHistory(){
  document.getElementById("historyList").innerHTML=data.sessions.length?data.sessions.map(s=>`<div class="history-item"><strong>${dateText(s.date)}</strong><p>${escapeHTML(bookById(s.bookId)?.title||"Removed book")}</p><p>${s.pages} pages · ${s.minutes} minutes</p></div>`).join(""):"<p class='muted'>No reading sessions yet.</p>";
 }
